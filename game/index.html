@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>PvP Arena</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  :root{--bg:#0b0f1a;--panel:#151b2d;--panel2:#1e2640;--line:#2c3558;--text:#eef1ff;--dim:#9aa3c7;--acc:#5e8bff;--good:#34c759;--bad:#ff453a;--warn:#ff9f0a;--t1:#4da3ff;--t2:#ff6b5e;--t3:#4cd964;--t4:#ffcc00}
+  html,body{height:100%;background:var(--bg);color:var(--text);font:clamp(13px,3.7vmin,19px)/1.3 -apple-system,Roboto,Helvetica,Arial,sans-serif;overflow:hidden;touch-action:none}
+  #app{position:absolute;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;padding:2.2vmin 3vmin;gap:1.6vmin;padding-top:max(2.2vmin,env(safe-area-inset-top));overflow:hidden}
+  .screen.on{display:flex}
+  h1{font-size:1.9em;letter-spacing:.02em}h2{font-size:1.25em}h3{font-size:1em;color:var(--dim);font-weight:600}
+  .row{display:flex;gap:1.4vmin;align-items:center}.col{display:flex;flex-direction:column;gap:1.2vmin}.grow{flex:1;min-height:0;min-width:0}
+  .scroll{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:1.6vmin;padding:1.6vmin}
+  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:1.4vmin;min-height:48px;min-width:48px;padding:0 2vmin;touch-action:manipulation}
+  button:active{filter:brightness(1.25)}button[disabled]{opacity:.4}
+  button.pri{background:var(--acc);border-color:var(--acc);font-weight:700}button.danger{background:#5a1f1f;border-color:#8a2e2e}
+  button.chip{min-height:48px;padding:0 2.2vmin;border-radius:5vmin}button.chip.sel{background:var(--acc);border-color:var(--acc);font-weight:700}
+  button.big{min-height:max(64px,17vmin);text-align:left;padding:1.2vmin 2.4vmin;display:flex;flex-direction:column;justify-content:center}
+  button.big b{font-size:1.1em}button.big small{color:var(--dim);font-size:.8em}
+  .grid{display:grid;gap:1.4vmin}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+  .dim{color:var(--dim)}.small{font-size:.85em}.tag{display:inline-block;padding:.2em .7em;border-radius:5vmin;background:var(--panel2);border:1px solid var(--line);font-size:.8em}
+  .tag.low{background:#4a2b00;border-color:var(--warn);color:#ffd9a0}.tag.mid{background:#1c2f5a}.tag.high{background:#12401f;border-color:var(--good)}
+  input[type=text],textarea{font:inherit;color:var(--text);background:#0e1324;border:1px solid var(--line);border-radius:1.2vmin;padding:1.1vmin 1.6vmin;min-height:48px;width:100%;-webkit-user-select:text;user-select:text;touch-action:auto}
+  textarea{min-height:18vmin;resize:none;font:12px/1.3 monospace}
+  .roster{display:flex;align-items:center;gap:1vmin;padding:.8vmin 1vmin;border-radius:1.2vmin;background:var(--panel2);min-height:52px}
+  .dot{width:2.6vmin;height:2.6vmin;border-radius:50%;flex:none}
+  .range{display:flex;align-items:center;gap:1.4vmin}.range input{flex:1;height:48px;accent-color:var(--acc)}.range b{min-width:3.2em;text-align:right}
+  .step{display:flex;align-items:center;gap:1vmin}.step button{min-width:48px;padding:0}.step b{min-width:3em;text-align:center}
+  /* match */
+  #match{padding:0;gap:0;background:#000}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  #hud{position:absolute;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #hud>*{pointer-events:auto}
+  #top{position:absolute;top:max(1vmin,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:1.4vmin;align-items:center;background:#000a;border-radius:3vmin;padding:.8vmin 2.4vmin;pointer-events:none;white-space:nowrap}
+  #top b{font-size:1.2em}#hp{position:absolute;left:max(2vmin,env(safe-area-inset-left));top:max(1vmin,env(safe-area-inset-top));width:26vmin;height:3.2vmin;background:#000a;border-radius:2vmin;overflow:hidden;pointer-events:none}
+  #hpf{height:100%;background:var(--good);width:100%;transition:width .08s}
+  #pauseBtn{position:absolute;right:max(2vmin,env(safe-area-inset-right));top:max(1vmin,env(safe-area-inset-top));min-width:48px;border-radius:50%;background:#000a}
+  #feed{position:absolute;right:max(2vmin,env(safe-area-inset-right));top:calc(max(1vmin,env(safe-area-inset-top)) + 58px);text-align:right;font-size:.85em;pointer-events:none;text-shadow:0 1px 2px #000}
+  #stick{position:absolute;left:0;bottom:0;width:48%;height:70%;touch-action:none}
+  #ring{position:absolute;width:20vmin;height:20vmin;border-radius:50%;border:2px solid #fff6;background:#ffffff10;display:none;pointer-events:none}
+  #knob{position:absolute;width:9vmin;height:9vmin;border-radius:50%;background:#fff8;display:none;pointer-events:none}
+  .act{position:absolute;border-radius:50%;background:#ffffff22;border:2px solid #fff7;color:#fff;font-weight:700;touch-action:none;display:flex;align-items:center;justify-content:center}
+  #atk{right:max(4vmin,env(safe-area-inset-right));bottom:max(5vmin,env(safe-area-inset-bottom));width:19vmin;height:19vmin;min-width:72px;min-height:72px;background:#ff453a55}
+  #blk{right:calc(max(4vmin,env(safe-area-inset-right)) + 21vmin);bottom:max(3vmin,env(safe-area-inset-bottom));width:14vmin;height:14vmin;min-width:56px;min-height:56px;background:#4da3ff55}
+  #watch{position:absolute;left:50%;bottom:max(1.4vmin,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:1vmin;background:#000b;border-radius:3vmin;padding:1vmin 1.6vmin;align-items:center}
+  #bigmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:5.5em;font-weight:800;text-shadow:0 2px 12px #000;pointer-events:none}
+  .overlay{position:absolute;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:5}.overlay.on{display:flex}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:2vmin;padding:2.4vmin 3vmin;max-width:min(92vw,640px);max-height:92vh;overflow:auto;touch-action:pan-y}
+  table{border-collapse:collapse;width:100%}td,th{padding:.7vmin 1.2vmin;text-align:left;font-weight:500}th{color:var(--dim);font-size:.85em}tr.me td{color:var(--acc);font-weight:700}
+  #rotate{position:absolute;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;text-align:center;z-index:9;padding:8vmin}
+  @media (orientation:portrait){body.playing #rotate{display:flex}}
+  #toast{position:absolute;left:50%;bottom:8vmin;transform:translateX(-50%);background:#000d;padding:1.4vmin 3vmin;border-radius:3vmin;z-index:20;display:none;max-width:90vw;text-align:center}
+  #editorCv{background:#0e1324;border-radius:1vmin;touch-action:none}
+</style></head>
+<body>
+<div id="app"></div>
+<div id="rotate"><div><h2>Rotate your phone</h2><p class="dim">PvP Arena is played in landscape.</p></div></div>
+<div id="toast"></div>
+<script src="engine.js"></script>
+<script src="arenas.js"></script>
+<script src="bots.js"></script>
+<script src="models.js"></script>
+<script src="store.js"></script>
+<script src="ui.js"></script>
+<script src="match.js"></script>
+<script src="extras.js"></script>
+<script src="game.js"></script>
+</body></html>
